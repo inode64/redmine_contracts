@@ -292,7 +292,6 @@ module RedmineContracts
 
     def time_entries_for_recalculation
       return TimeEntry.none unless started_on
-      return TimeEntry.none unless bonuses.exists?
 
       contract_time_entries
     end
@@ -334,6 +333,8 @@ module RedmineContracts
     end
 
     def bonus_rows_fifo
+      return [] if bonuses.empty?
+
       remaining_to_allocate = spent_hours_from_entries
 
       bonuses.map do |bonus|
