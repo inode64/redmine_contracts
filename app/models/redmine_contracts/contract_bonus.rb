@@ -32,7 +32,8 @@ module RedmineContracts
 
       return "#{base_name} 2" unless base_name.match?(/\d\z/)
 
-      base_name.next
+      # String#next carries into letters ("Bono9" -> "Bonp0"); bump the number.
+      base_name.sub(/\d+\z/) { |digits| (digits.to_i + 1).to_s.rjust(digits.length, '0') }
     end
 
     private
