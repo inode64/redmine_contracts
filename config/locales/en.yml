@@ -74,3 +74,4 @@ en:
   project_module_redmine_contracts: "Contracts"
   permission_view_redmine_contracts: "View contracts"
   permission_manage_redmine_contracts: "Manage contracts"
+  permission_edit_redmine_contract_categories: "Edit categories in contract reports"

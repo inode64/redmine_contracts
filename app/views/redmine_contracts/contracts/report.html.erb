@@ -111,7 +111,13 @@
                 </td>
               <% end %>
               <% if show_category_editor %>
-                <td><%= render_category_editor(@contract, row[:issue], @project) %></td>
+                <td>
+                  <% if category_editable_for?(row[:issue]) %>
+                    <%= render_category_editor(@contract, row[:issue], @project) %>
+                  <% else %>
+                    <%= report_column_display_value(row, category_column_key) %>
+                  <% end %>
+                </td>
               <% end %>
             </tr>
             <% end %>

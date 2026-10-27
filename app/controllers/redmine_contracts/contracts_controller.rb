@@ -14,7 +14,7 @@ module RedmineContracts
 
     helper :sort
     helper :custom_fields
-    helper_method :report_column_label, :report_column_display_value
+    helper_method :report_column_label, :report_column_display_value, :category_editable_for?
 
     def index
       @contracts = RedmineContracts::Contract.visible_from_project(@project)
@@ -120,7 +120,8 @@ module RedmineContracts
       return render_404 unless custom_field && @contract.category_editable_in_report?
 
       issue = Issue.find_by(id: params[:issue_id])
-      return render_404 unless issue && @contract.reportable_issue?(issue)
+      return render_404 unless issue&.visible? && @contract.reportable_issue?(issue)
+      return render_403 unless category_editable_for?(issue)
 
       new_value = params.dig(:issue, :custom_field_values, custom_field.id.to_s)
 
@@ -140,6 +141,22 @@ module RedmineContracts
     end
 
     private
+
+    # The category permission lets roles without edit_issues classify hours, but
+    # never on issues they cannot see or fields the workflow keeps read-only.
+    def category_editable_for?(issue)
+      return false unless issue
+
+      @category_editable_by_issue_id ||= {}
+      @category_editable_by_issue_id.fetch(issue.id) do
+        custom_field = @contract.report_category_custom_field
+        @category_editable_by_issue_id[issue.id] =
+          custom_field.present? && @contract.category_editable_in_report? &&
+          User.current.allowed_to?({ controller: 'redmine_contracts/contracts', action: 'update_category' }, @project) &&
+          issue.visible? && issue.project.active? &&
+          issue.editable_custom_field_values.any? { |value| value.custom_field_id == custom_field.id }
+      end
+    end
 
     def find_project
       @project = Project.find(params[:project_id])
