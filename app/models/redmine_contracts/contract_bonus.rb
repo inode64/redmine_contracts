@@ -18,6 +18,11 @@ module RedmineContracts
     after_commit :recalculate_contract_on_destroy, on: :destroy
     after_commit :recalculate_contract_on_update, on: :update
 
+    # Parsed like Redmine time entry hours, so "10,5" or "1:30" are accepted.
+    def hours_total=(value)
+      super(value.is_a?(String) ? (value.to_hours || value) : value)
+    end
+
     def self.next_correlative_name(previous_name)
       base_name = previous_name.to_s.strip
       if base_name.blank?
