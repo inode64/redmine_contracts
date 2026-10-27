@@ -12,6 +12,9 @@ module RedmineContracts
       imputation_version_ids
       applied_subproject_ids
     ].freeze
+    # Everything imputable_time_entry? touches, so checking thousands of
+    # entries does not issue several queries per entry.
+    IMPUTATION_PRELOAD = [:project, { issue: %i[project tracker custom_values] }].freeze
 
     def self.custom_report_field_key(scope, custom_field_id)
       "#{scope}_cf_#{custom_field_id}"
@@ -261,18 +264,15 @@ module RedmineContracts
     def recalculate_bonus_spent_hours!
       ordered_bonuses = bonuses.to_a
       imputable_entries = time_entries_for_recalculation
+                          .includes(IMPUTATION_PRELOAD)
                           .order(spent_on: :asc, id: :asc)
                           .select { |entry| imputable_time_entry?(entry) }
       eligible_entries = imputable_entries.select { |entry| entry.hours.to_f.positive? }
 
       result = allocate_entries_to_bonuses(eligible_entries, ordered_bonuses)
 
-      linked_entries = eligible_entries.count do |entry|
-        next false unless entry.contract_id.nil?
-
-        entry.update_column(:contract_id, id)
-        true
-      end
+      unlinked_eligible_ids = eligible_entries.select { |entry| entry.contract_id.nil? }.map(&:id)
+      linked_entries = TimeEntry.where(id: unlinked_eligible_ids, contract_id: nil).update_all(contract_id: id)
 
       # Links outlive the conditions that created them (issue moved, filters or
       # start date changed); release them so the courtesy view and other
@@ -365,7 +365,7 @@ module RedmineContracts
     end
 
     def spent_hours_from_entries
-      time_entries_for_recalculation.includes(:issue).sum do |entry|
+      time_entries_for_recalculation.includes(IMPUTATION_PRELOAD).sum do |entry|
         imputable_time_entry?(entry) ? entry.hours.to_f : 0.0
       end
     end
@@ -579,11 +579,11 @@ module RedmineContracts
     end
 
     def courtesy_candidate_entries
-      base_candidate_entries.includes(:project, issue: :custom_values)
+      base_candidate_entries.includes(IMPUTATION_PRELOAD)
     end
 
     def report_candidate_entries
-      base_candidate_entries.includes(:project, :custom_values, issue: %i[fixed_version custom_values])
+      base_candidate_entries.includes(:project, :custom_values, issue: %i[project tracker fixed_version custom_values])
     end
 
     def project_in_owner_tree?(candidate_project)
