@@ -138,10 +138,12 @@ module RedmineContracts
       issue = entry.issue
       return false unless issue
 
-      # The billable field is not enabled in every project or tracker: where the
-      # issue has it, it decides; elsewhere the version filter does.
+      # A checked or unchecked billable field decides; when the issue lacks the
+      # field (not enabled for its project or tracker) or leaves it empty, the
+      # version filter does.
       if imputation_custom_field_id.present? && issue_has_custom_field?(issue, imputation_custom_field_id)
-        return truthy_custom_value?(issue.custom_field_value(imputation_custom_field_id))
+        billable = issue.custom_field_value(imputation_custom_field_id)
+        return truthy_custom_value?(billable) if billable.present?
       end
 
       issue_version_allowed?(issue)
