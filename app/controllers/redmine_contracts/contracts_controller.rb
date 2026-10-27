@@ -38,7 +38,7 @@ module RedmineContracts
       @available_report_bonuses = @contract.bonuses.to_a
       @selected_report_bonus_id = selected_report_bonus_id(@available_report_bonuses)
 
-      @report_rows = @contract.report_rows(bonus_id: @selected_report_bonus_id)
+      @report_rows = restrict_report_rows(@contract.report_rows(bonus_id: @selected_report_bonus_id))
       @report_column_keys = selected_report_column_keys(@include_comments)
       @grouped_report_rows = grouped_report_rows(@report_rows, @time_group_by, @detail_group_by)
 
@@ -160,6 +160,24 @@ module RedmineContracts
 
     def find_project
       @project = Project.find(params[:project_id])
+    end
+
+    # Hours of issues the user cannot see still consume the bonuses, so their
+    # rows stay in the report without anything that identifies the issue.
+    def restrict_report_rows(rows)
+      visible_issue_ids = Issue.visible.where(id: rows.filter_map { |row| row[:issue]&.id }.uniq).pluck(:id).to_set
+      visible_project_ids = Project.visible.where(id: rows.filter_map { |row| row[:project]&.id }.uniq).pluck(:id).to_set
+
+      rows.map do |row|
+        next row if row[:issue].nil? || visible_issue_ids.include?(row[:issue].id)
+
+        row.merge(
+          issue: nil,
+          version: nil,
+          time_entry: nil,
+          project: visible_project_ids.include?(row[:project]&.id) ? row[:project] : nil
+        )
+      end
     end
 
     def find_contract
@@ -609,7 +627,7 @@ module RedmineContracts
       return '' unless source
 
       custom_field = find_custom_report_field(custom_field_info[:scope], custom_field_info[:id])
-      return '' unless custom_field
+      return '' unless custom_field&.visible_by?(source.project, User.current)
 
       view_context.format_value(source.custom_field_value(custom_field.id), custom_field).to_s
     end
@@ -619,7 +637,7 @@ module RedmineContracts
       return '-' unless custom_field
 
       issue = row[:issue]
-      return '-' unless issue
+      return '-' unless issue && custom_field.visible_by?(issue.project, User.current)
 
       formatted = view_context.format_value(issue.custom_field_value(custom_field.id), custom_field).to_s.strip
       formatted.presence || '-'
