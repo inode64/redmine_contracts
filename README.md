@@ -18,8 +18,10 @@ This plugin adds hour-bundle contracts to Redmine projects.
 - Contracts are inherited by subprojects (fallback to parent chain).
 - Manual button to recalculate spent hours by bonus date, including child projects.
 - Recalculation supports negative balance and automatically readjusts when a new bonus is added.
-- Optional boolean issue custom field per contract to decide if a time entry is imputable to bonuses.
 - Optional multi-select issue versions per contract to impute only matching issue versions.
+- Optional boolean issue custom field per contract: issues that have the field are imputed only when it is
+  checked (and their version matches); issues without it (field not enabled for their project or tracker)
+  depend on the version filter alone.
 - Optional multi-select subprojects per contract to restrict where the contract applies.
 - Optional report category field (issue custom field) to group report rows by category.
 - Courtesy hours view for non-billed entries (boolean field missing/false) from contract start date.
