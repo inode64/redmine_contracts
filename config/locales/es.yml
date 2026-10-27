@@ -2,6 +2,7 @@ es:
   activerecord:
     attributes:
       'redmine_contracts/contract':
+        started_on: "Fecha de inicio"
         imputation_custom_field_id: "Campo booleano para imputación"
         report_category_custom_field_id: "Campo de categoría del informe"
         category_editable_in_report: "Permitir editar la categoría desde el informe"

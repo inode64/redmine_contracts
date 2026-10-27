@@ -2,6 +2,7 @@ en:
   activerecord:
     attributes:
       'redmine_contracts/contract':
+        started_on: "Start date"
         imputation_custom_field_id: "Imputation custom field"
         report_category_custom_field_id: "Report category field"
         category_editable_in_report: "Allow editing category from report"
