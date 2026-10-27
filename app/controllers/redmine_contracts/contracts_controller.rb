@@ -98,6 +98,9 @@ module RedmineContracts
       if result[:linked_entries].positive?
         flash[:notice] = "#{flash[:notice]} #{l(:notice_redmine_contract_entries_linked, count: result[:linked_entries])}"
       end
+      if result[:unlinked_entries].positive?
+        flash[:notice] = "#{flash[:notice]} #{l(:notice_redmine_contract_entries_unlinked, count: result[:unlinked_entries])}"
+      end
 
       if result[:uncovered_hours].positive?
         flash[:warning] = l(

@@ -63,6 +63,7 @@ es:
   text_redmine_contract_recalculate_confirm: "¿Recalcular horas invertidas según fechas de bonos?"
   notice_redmine_contract_recalculated: "Horas recalculadas. Asignadas: %{allocated}h"
   notice_redmine_contract_entries_linked: "Se vincularon %{count} partes de horas de proyectos hijo a este contrato."
+  notice_redmine_contract_entries_unlinked: "Se desvincularon %{count} partes de horas que este contrato ya no cubre."
   notice_redmine_contract_bonus_continued: "Continuación aplicada. Exceso arrastrado: %{overflow}h."
   warning_redmine_contract_uncovered_hours: "Hay %{hours}h no cubiertas por bonos en sus fechas."
   warning_redmine_contract_negative_balance: "El saldo actual sigue negativo en %{hours}h."

@@ -15,9 +15,21 @@ module RedmineContracts
                    optional: true
 
         before_validation :assign_active_contract, on: :create
+        before_update :assign_covering_contract, if: :contract_coverage_may_change?
         after_commit :recalculate_contracts_on_create, on: :create
         after_commit :recalculate_contracts_on_update, on: :update
         after_commit :recalculate_contracts_on_destroy, on: :destroy
+      end
+
+      # Returns the old and new contract ids when the link changes, so the
+      # caller can recalculate both; update_column skips this entry's callbacks.
+      def reassign_contract!
+        old_contract_id = contract_id
+        assign_covering_contract
+        return [] if contract_id == old_contract_id
+
+        update_column(:contract_id, contract_id)
+        [old_contract_id, contract_id]
       end
 
       private
@@ -32,6 +44,19 @@ module RedmineContracts
 
         active_contract = RedmineContracts::Contract.active_for_project(source_project, self)
         self.contract = active_contract if active_contract
+      end
+
+      # A link stays while its contract still covers the entry, even if that
+      # contract is closed; otherwise the entry moves to the covering active one.
+      def assign_covering_contract
+        return if contract&.covers_time_entry?(self)
+
+        source_project = issue&.project || project
+        self.contract = source_project && RedmineContracts::Contract.active_for_project(source_project, self)
+      end
+
+      def contract_coverage_may_change?
+        will_save_change_to_issue_id? || will_save_change_to_project_id? || will_save_change_to_spent_on?
       end
 
       def recalculate_contracts_on_create

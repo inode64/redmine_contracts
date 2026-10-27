@@ -57,6 +57,8 @@ This plugin adds hour-bundle contracts to Redmine projects.
 ## Notes
 
 - Bonus spent/remaining rows are shown using FIFO consumption by bonus date.
-- Time entries are assigned to the most recent active project contract at creation time.
+- Time entries are linked to the nearest active contract that covers them (project, filters and start date).
+  The link is re-evaluated when the entry or its issue changes project, version or imputation field, and
+  a recalculation releases entries the contract no longer covers.
 - Changing the report category from the report requires the **Edit categories in contract reports** or **Manage contracts** permission; it only applies to issues the user can see and whose category field the workflow leaves editable.
 - The hours report never reveals issues or custom field values the viewer cannot see: those rows keep their date, bonus and hours so totals still match the consumed bonuses.

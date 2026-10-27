@@ -107,7 +107,7 @@ module RedmineContracts
         active.where(project_id: project_id).order(started_on: :desc, id: :desc).each do |contract|
           next unless contract.applies_to_project?(project_obj)
 
-          return contract if time_entry.nil? || contract.imputable_time_entry?(time_entry)
+          return contract if time_entry.nil? || contract.covers_time_entry?(time_entry)
         end
       end
 
@@ -142,6 +142,10 @@ module RedmineContracts
       end
 
       issue_version_allowed?(issue)
+    end
+
+    def covers_time_entry?(entry)
+      started_on.present? && entry.spent_on.present? && entry.spent_on >= started_on && imputable_time_entry?(entry)
     end
 
     def selected_version_ids = normalize_version_ids(imputation_version_ids)
@@ -256,9 +260,10 @@ module RedmineContracts
 
     def recalculate_bonus_spent_hours!
       ordered_bonuses = bonuses.to_a
-      eligible_entries = time_entries_for_recalculation
-                         .order(spent_on: :asc, id: :asc)
-                         .select { |entry| imputable_time_entry?(entry) && entry.hours.to_f.positive? }
+      imputable_entries = time_entries_for_recalculation
+                          .order(spent_on: :asc, id: :asc)
+                          .select { |entry| imputable_time_entry?(entry) }
+      eligible_entries = imputable_entries.select { |entry| entry.hours.to_f.positive? }
 
       result = allocate_entries_to_bonuses(eligible_entries, ordered_bonuses)
 
@@ -268,6 +273,13 @@ module RedmineContracts
         entry.update_column(:contract_id, id)
         true
       end
+
+      # Links outlive the conditions that created them (issue moved, filters or
+      # start date changed); release them so the courtesy view and other
+      # contracts can take those entries.
+      unlinked_entries = TimeEntry.where(contract_id: id)
+                                  .where.not(id: imputable_entries.map(&:id))
+                                  .update_all(contract_id: nil)
 
       transaction do
         ordered_bonuses.each do |bonus|
@@ -284,7 +296,8 @@ module RedmineContracts
         allocated_hours: result[:spent_by_bonus].values.sum.round(2),
         uncovered_hours: result[:uncovered_hours].round(2),
         negative_hours: result[:negative_hours].round(2),
-        linked_entries:
+        linked_entries:,
+        unlinked_entries:
       }
     end
 

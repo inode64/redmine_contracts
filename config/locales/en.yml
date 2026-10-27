@@ -63,6 +63,7 @@ en:
   text_redmine_contract_recalculate_confirm: "Recalculate spent hours by bonus dates?"
   notice_redmine_contract_recalculated: "Hours recalculated. Allocated: %{allocated}h"
   notice_redmine_contract_entries_linked: "%{count} time entries from child projects were linked to this contract."
+  notice_redmine_contract_entries_unlinked: "%{count} time entries no longer covered by this contract were unlinked."
   notice_redmine_contract_bonus_continued: "Continuation applied. Carried overflow: %{overflow}h."
   warning_redmine_contract_uncovered_hours: "There are %{hours}h not covered by bonuses at their dates."
   warning_redmine_contract_negative_balance: "Current balance remains negative by %{hours}h."
