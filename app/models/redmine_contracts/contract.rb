@@ -294,6 +294,12 @@ module RedmineContracts
       return TimeEntry.none unless started_on
       return TimeEntry.none unless bonuses.exists?
 
+      contract_time_entries
+    end
+
+    # Entries linked to this contract plus unlinked ones it may claim; entries
+    # linked to another contract are consumed by that contract only.
+    def contract_time_entries
       linked = TimeEntry.where(contract_id: id)
       inheritable = TimeEntry.where(contract_id: nil, project_id: applicable_project_ids)
       linked.or(inheritable).where(spent_on: started_on..)
@@ -555,10 +561,7 @@ module RedmineContracts
     def base_candidate_entries
       return TimeEntry.none unless started_on
 
-      TimeEntry.where(project_id: applicable_project_ids)
-               .where(spent_on: started_on..)
-               .where.not(issue_id: nil)
-               .order(:spent_on, :id)
+      contract_time_entries.where.not(issue_id: nil).order(:spent_on, :id)
     end
 
     def courtesy_candidate_entries
