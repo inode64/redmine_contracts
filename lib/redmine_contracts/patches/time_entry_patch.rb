@@ -105,8 +105,8 @@ module RedmineContracts
       end
 
       def contract_ids_for_recalculation_after_destroy
-        old_contract_id = previous_changes['contract_id']&.first
-        return [old_contract_id] if old_contract_id.present?
+        # previous_changes is empty after destroy; the attributes are still readable.
+        return [contract_id] if contract_id.present?
 
         contract_ids_for_source_projects(previous_source_project_ids)
       end
