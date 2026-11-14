@@ -145,8 +145,8 @@ module RedmineContracts
 
     private
 
-    # Every report viewer may classify hours, even without edit_issues, but never
-    # on issues they cannot see, closed projects or fields the workflow keeps read-only.
+    # The category permission lets roles without edit_issues classify hours, but
+    # never on issues they cannot see or fields the workflow keeps read-only.
     def category_editable_for?(issue)
       return false unless issue
 

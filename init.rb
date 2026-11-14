@@ -12,8 +12,11 @@ Redmine::Plugin.register :redmine_contracts do
 
   project_module :redmine_contracts do
     permission :view_redmine_contracts,
-               { 'redmine_contracts/contracts' => %i[index show report update_category] },
+               { 'redmine_contracts/contracts' => %i[index show report] },
                read: true
+    permission :edit_redmine_contract_categories,
+               { 'redmine_contracts/contracts' => %i[update_category] },
+               require: :member
     permission :manage_redmine_contracts,
                {
                  'redmine_contracts/contracts' => %i[index show report new create edit update recalculate update_category],
