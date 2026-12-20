@@ -1,6 +1,21 @@
 # Redmine Contracts Plugin (Redmine 6.0+)
 
-This plugin adds hour-bundle contracts to Redmine projects.
+Track a support contract across a Redmine project and its subprojects. Time logged on eligible issues
+automatically reduces the balance. The plugin supports English and Spanish.
+
+[Install](#install) · [Create a contract](#usage) · [Requirements](#requirements)
+
+## Example
+
+A customer buys 20 hours of support. Both projects below use the same contract.
+
+| Entry | Hours used | Hours left |
+| --- | ---: | ---: |
+| Initial balance | 0 | 20 |
+| Parent project · incident review | 3 | 17 |
+| Subproject · follow-up | 2 | 15 |
+
+Open **Hour contracts** to check the balance. Group the report by week or month to see where the hours went.
 
 ## Features
 
