@@ -41,6 +41,8 @@ Open **Hour contracts** to check the balance. Group the report by week or month 
 - Optional report category field (issue custom field) to group report rows by category.
 - Courtesy hours view for non-billed entries (boolean field missing/false) from contract start date.
 - Hours report by issue/project/version from contract start date with grouping by week or month.
+- Sort the hours report by any column, ascending or descending, from its header; rows are sorted within
+  each group and the CSV and PDF exports keep the order.
 - Contract-level selection of visible report fields (base fields + issue/time-entry custom fields).
 - Frontend translations in English and Spanish.
 

@@ -52,6 +52,7 @@
                      ) %>
     </p>
     <p>
+      <%= hidden_field_tag :sort, @sort_criteria.to_param if @sort_criteria.present? %>
       <%= hidden_field_tag :include_comments, '0' %>
       <label class="inline">
         <%= check_box_tag :include_comments, '1', @include_comments %>
@@ -65,18 +66,18 @@
 <% if @report_rows.empty? %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% else %>
-  <% show_category_editor = @contract.category_editable_in_report? && @contract.report_category_custom_field.present? %>
-  <% category_column_key = show_category_editor ? RedmineContracts::Contract.custom_report_field_key('issue', @contract.report_category_custom_field_id) : nil %>
+  <% category_column_key = @report_category_column_key %>
+  <% show_category_editor = category_column_key.present? %>
   <% visible_column_keys = show_category_editor ? @report_column_keys.reject { |k| k == category_column_key } : @report_column_keys %>
   <% column_count = visible_column_keys.length + (show_category_editor ? 1 : 0) %>
   <table class="list">
     <thead>
       <tr>
         <% visible_column_keys.each do |column_key| %>
-          <th><%= report_column_label(column_key) %></th>
+          <%= sort_header_tag(column_key, caption: report_column_label(column_key)) %>
         <% end %>
         <% if show_category_editor %>
-          <th><%= @contract.report_category_custom_field.name %></th>
+          <%= sort_header_tag(category_column_key, caption: @contract.report_category_custom_field.name) %>
         <% end %>
       </tr>
     </thead>

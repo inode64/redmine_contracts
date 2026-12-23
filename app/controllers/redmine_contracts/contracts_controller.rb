@@ -40,7 +40,9 @@ module RedmineContracts
 
       @report_rows = restrict_report_rows(@contract.report_rows(bonus_id: @selected_report_bonus_id))
       @report_column_keys = selected_report_column_keys(@include_comments)
-      @grouped_report_rows = grouped_report_rows(@report_rows, @time_group_by, @detail_group_by)
+      @report_category_column_key = report_category_editor_column_key
+      @sort_criteria = report_sort_criteria(@report_column_keys + [@report_category_column_key].compact)
+      @grouped_report_rows = grouped_report_rows(sort_report_rows(@report_rows), @time_group_by, @detail_group_by)
 
       respond_to do |format|
         format.html
@@ -428,6 +430,75 @@ module RedmineContracts
       keys
     end
 
+    # The category field is shown as an editable last column instead of a plain one.
+    def report_category_editor_column_key
+      return unless @contract.category_editable_in_report? && @contract.report_category_custom_field.present?
+
+      RedmineContracts::Contract.custom_report_field_key('issue', @contract.report_category_custom_field_id)
+    end
+
+    def report_sort_criteria(sortable_keys)
+      requested = Redmine::SortCriteria.new(params[:sort].to_s)
+      Redmine::SortCriteria.new(requested.select { |key, _order| sortable_keys.include?(key) })
+    end
+
+    # Rows keep their date order within each group unless the user picks
+    # columns; the original position breaks ties so equal rows stay in place.
+    def sort_report_rows(rows)
+      return rows if @sort_criteria.empty?
+
+      rows.each_with_index
+          .map { |row, index| [@sort_criteria.map { |key, _order| report_sort_value(row, key) }, index, row] }
+          .sort { |a, b| compare_report_sort_values(a, b) }
+          .map(&:last)
+    end
+
+    def compare_report_sort_values((a_values, a_index), (b_values, b_index))
+      @sort_criteria.each_with_index do |(_key, order), position|
+        a = a_values[position]
+        b = b_values[position]
+        # Blank values go last in both directions so hidden rows do not lead the report.
+        result = if a.nil? || b.nil?
+                   (a.nil? ? 1 : 0) - (b.nil? ? 1 : 0)
+                 else
+                   (order == 'desc' ? b <=> a : a <=> b).to_i
+                 end
+        return result unless result.zero?
+      end
+      a_index <=> b_index
+    end
+
+    def report_sort_value(row, key)
+      case key
+      when 'date' then row[:date]
+      when 'hours' then row[:hours].to_f
+      when 'issue' then row[:issue]&.id
+      when 'project', 'version', 'bonus', 'comments' then natural_sort_key(report_column_csv_value(row, key))
+      else custom_report_field_sort_value(row, key)
+      end
+    end
+
+    # Dates and numbers sort by value; the formatted text would put 02/01 after 01/02.
+    def custom_report_field_sort_value(row, key)
+      custom_field, source = visible_custom_report_field(row, key)
+      return unless custom_field
+
+      raw_value = source.custom_field_value(custom_field.id)
+      typed_value = custom_field.cast_value(raw_value)
+      return typed_value if typed_value.is_a?(Numeric) || typed_value.is_a?(Date)
+
+      natural_sort_key(view_context.format_value(raw_value, custom_field).to_s)
+    end
+
+    # Digit runs compare as numbers ("Bono 2" before "Bono 10") and accents are
+    # ignored, so "Álava" sorts with the other names starting with "a".
+    def natural_sort_key(text)
+      normalized = text.to_s.unicode_normalize(:nfkd).gsub(/\p{Mn}/, '').downcase.strip
+      return if normalized.empty?
+
+      normalized.scan(/\d+|\D+/).map { |part| part.match?(/\A\d/) ? [0, part.to_i] : [1, part] }
+    end
+
     def contract_report_to_pdf(grouped_rows, column_keys)
       pdf = Redmine::Export::PDF::ITCPDF.new(current_language, 'L')
       title = "#{@project} - #{l(:label_redmine_contract_hours_report)}: #{@contract.name}"
@@ -622,15 +693,22 @@ module RedmineContracts
       end
     end
 
-    def custom_report_field_value(row, key)
+    def visible_custom_report_field(row, key)
       custom_field_info = RedmineContracts::Contract.parse_custom_report_field_key(key)
-      return '' unless custom_field_info
+      return unless custom_field_info
 
       source = custom_field_info[:scope] == 'issue' ? row[:issue] : row[:time_entry]
-      return '' unless source
+      return unless source
 
       custom_field = find_custom_report_field(custom_field_info[:scope], custom_field_info[:id])
-      return '' unless custom_field&.visible_by?(source.project, User.current)
+      return unless custom_field&.visible_by?(source.project, User.current)
+
+      [custom_field, source]
+    end
+
+    def custom_report_field_value(row, key)
+      custom_field, source = visible_custom_report_field(row, key)
+      return '' unless custom_field
 
       view_context.format_value(source.custom_field_value(custom_field.id), custom_field).to_s
     end
